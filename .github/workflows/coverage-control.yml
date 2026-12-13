@@ -15,7 +15,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sha=7a763cccea611286419d257b6ff3cdee536ee110
+          sha=3a9176bf9aeb0cb291eb014e1bf2db150d6691cb
           list=e1b8015c3b2f0f4f8c18659c2480fc1a22c07b20
           mkdir -p source/list
           curl -fsSL --retry 4 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$sha" | tar -xz --strip-components=1 -C source
