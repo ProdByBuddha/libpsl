@@ -23,8 +23,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y meson ninja-build libidn2-dev libunistring-dev
           cp -R source control
-          test "$(grep -Fc '++nlabels > 8' control/src/psl.c)" = 1
-          sed -i 's/++nlabels > 8/++nlabels > 6/' control/src/psl.c
+          test "$(sed -n '/^const char \*psl_registrable_domain(/,/^}/p' control/src/psl.c | grep -Fc '++nlabels > 8')" = 1
+          sed -i '/^const char \*psl_registrable_domain(/,/^}/s/++nlabels > 8/++nlabels > 6/' control/src/psl.c
           diff -U0 source/src/psl.c control/src/psl.c || test "$?" = 1
           for tree in source control; do
             meson setup "$tree/build" "$tree" -Druntime=libidn2
