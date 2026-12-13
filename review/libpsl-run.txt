@@ -1,0 +1,17 @@
+Unmodified PR 9755af9 | lookup limit 8
+Ok:                 9
+Fail:               0
+Shared list SHA-1 (libpsl and publicsuffix) ecd73e513368ee32a1d0c8b3efac6c838fa02540
+libpsl 78/78 passed
+Rust adapter 78/78 passed
+Rust adapter 0 differences from C across 20478 generated names
+Synthetic control only | lookup limit 6
+Ok:                 9
+Fail:               0
+Shared list SHA-1 (libpsl and publicsuffix) ecd73e513368ee32a1d0c8b3efac6c838fa02540
+Rust adapter 'probe.wildcard.001.test.code-builder-stg.platform.salesforce.com' C returned None, Rust returned 'probe.wildcard.001.test.code-builder-stg.platform.salesforce.com'
+Rust adapter 'probe.wildcard.airflow.cn-north-1.on.amazonwebservices.com.cn' C returned None, Rust returned 'probe.wildcard.airflow.cn-north-1.on.amazonwebservices.com.cn'
+Rust adapter 'probe.wildcard.airflow.cn-northwest-1.on.amazonwebservices.com.cn' C returned None, Rust returned 'probe.wildcard.airflow.cn-northwest-1.on.amazonwebservices.com.cn'
+libpsl 78/78 passed
+Rust adapter 78/78 passed
+Rust adapter 3 differences from C across 20478 generated names
