@@ -1,0 +1,33 @@
+name: Verify libpsl and Rust domain lookup on the fork
+on:
+  push:
+    branches: [codex/verify-psl-compare]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'ProdByBuddha/libpsl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Extract the source archive and its pinned submodule
+        run: |
+          curl -fsSL --retry 4 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$GITHUB_SHA" | tar -xz --strip-components=1
+          revision=$(curl -fsSL --retry 4 "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/list?ref=$GITHUB_SHA" | jq -er '.sha')
+          echo "PSL revision $revision"
+          mkdir -p list
+          curl -fsSL --retry 4 "https://codeload.github.com/publicsuffix/list/tar.gz/$revision" | tar -xz --strip-components=1 -C list
+      - name: Build and test libpsl
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y meson ninja-build libidn2-dev libunistring-dev
+          meson setup build -Druntime=libidn2
+          meson test -C build --print-errorlogs
+      - name: Check the Rust lookup
+        working-directory: contrib/psl-compare
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Compare official fixtures and generated names
+        run: python3 contrib/psl-compare/compare.py --rules build/src/libpsl.so
