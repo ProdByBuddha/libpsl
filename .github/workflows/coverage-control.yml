@@ -1,0 +1,53 @@
+name: Registrable domain coverage control
+on:
+  push:
+    branches: [evidence/libpsl-328]
+    paths: ['.github/workflows/coverage-control.yml']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    if: github.repository == 'ProdByBuddha/libpsl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Build the PR and a temporary control with a shorter lookup limit
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=9755af9b46b57d4ced61b54123f0bf37ce03ee47
+          list=e1b8015c3b2f0f4f8c18659c2480fc1a22c07b20
+          mkdir -p source/list
+          curl -fsSL --retry 4 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$sha" | tar -xz --strip-components=1 -C source
+          curl -fsSL --retry 4 "https://codeload.github.com/publicsuffix/list/tar.gz/$list" | tar -xz --strip-components=1 -C source/list
+          sudo apt-get update -qq
+          sudo apt-get install -y meson ninja-build libidn2-dev libunistring-dev
+          cp -R source control
+          test "$(grep -Fc '++nlabels > 8' control/src/psl.c)" = 1
+          sed -i 's/++nlabels > 8/++nlabels > 6/' control/src/psl.c
+          diff -U0 source/src/psl.c control/src/psl.c || test "$?" = 1
+          for tree in source control; do
+            meson setup "$tree/build" "$tree" -Druntime=libidn2
+            meson compile -C "$tree/build"
+          done
+      - name: Compare the same inputs and rule list against both builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tree in source control; do
+            if [[ $tree == source ]]; then
+              echo 'Unmodified PR 9755af9 | lookup limit 8'
+            else
+              echo 'Synthetic control only | lookup limit 6'
+            fi
+            meson test --no-rebuild -C "$tree/build" --print-errorlogs | tee "$tree.meson"
+            rc=0
+            python3 source/contrib/psl-compare/compare.py --rules "$tree/build/src/libpsl.so" > "$tree.txt" || rc=$?
+            cat "$tree.txt"
+            if [[ $tree == source ]]; then
+              test "$rc" = 0
+            else
+              test "$rc" = 1
+              grep -Eq 'Rust adapter [1-9][0-9]* differences from C' "$tree.txt"
+            fi
+          done
