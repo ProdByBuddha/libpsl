@@ -15,7 +15,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sha=9755af9b46b57d4ced61b54123f0bf37ce03ee47
+          sha=7a763cccea611286419d257b6ff3cdee536ee110
           list=e1b8015c3b2f0f4f8c18659c2480fc1a22c07b20
           mkdir -p source/list
           curl -fsSL --retry 4 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$sha" | tar -xz --strip-components=1 -C source
@@ -30,24 +30,23 @@ jobs:
             meson setup "$tree/build" "$tree" -Druntime=libidn2
             meson compile -C "$tree/build"
           done
-      - name: Compare the same inputs and rule list against both builds
+      - name: Run the native suite on the PR
         shell: bash
         run: |
           set -euo pipefail
-          for tree in source control; do
-            if [[ $tree == source ]]; then
-              echo 'Unmodified PR 9755af9 | lookup limit 8'
-            else
-              echo 'Synthetic control only | lookup limit 6'
-            fi
-            meson test --no-rebuild -C "$tree/build" --print-errorlogs | tee "$tree.meson"
-            rc=0
-            python3 source/contrib/psl-compare/compare.py --rules "$tree/build/src/libpsl.so" > "$tree.txt" || rc=$?
-            cat "$tree.txt"
-            if [[ $tree == source ]]; then
-              test "$rc" = 0
-            else
-              test "$rc" = 1
-              grep -Eq 'Rust adapter [1-9][0-9]* differences from C' "$tree.txt"
-            fi
+          meson test --no-rebuild -C source/build --print-errorlogs
+          source/build/tests/test-registrable-domain
+      - name: Check that the shortened lookup fails exactly the three native cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          rc=0
+          control/build/tests/test-registrable-domain > actual.txt || rc=$?
+          cat actual.txt
+          test "$rc" = 1
+          grep -q '^Summary: 3 out of ' actual.txt
+          for name in probe.wildcard.001.test.code-builder-stg.platform.salesforce.com \
+                      probe.wildcard.airflow.cn-north-1.on.amazonwebservices.com.cn \
+                      probe.wildcard.airflow.cn-northwest-1.on.amazonwebservices.com.cn; do
+            grep -Fxq "psl_registrable_domain($name)=NULL (expected $name)" actual.txt
           done
